@@ -6,13 +6,13 @@ import { ModelsTable } from './models-table';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'LLM Model Pricing Comparison 2026 — LLMeter',
+  title: 'LLM API Pricing 2026: Cost per 1M Tokens by Model | LLMeter',
   description:
-    'Compare LLM API pricing across 128+ models from OpenAI, Anthropic, Google AI, Mistral, DeepSeek, and OpenRouter. Input and output token costs per 1M tokens, updated 2026.',
+    'Compare LLM API prices per 1M input and output tokens for OpenAI, Anthropic, Google Gemini, Mistral and DeepSeek models. Searchable table, updated 2026.',
   openGraph: {
-    title: 'LLM Model Pricing Comparison 2026 — LLMeter',
+    title: 'LLM API Pricing 2026: Cost per 1M Tokens by Model | LLMeter',
     description:
-      'Compare input and output token pricing across 128+ models from OpenAI, Anthropic, Google AI, Mistral, DeepSeek, and OpenRouter.',
+      'Compare LLM API prices per 1M input and output tokens across OpenAI, Anthropic, Gemini, Mistral and DeepSeek.',
     url: 'https://www.llmeter.org/models',
     siteName: 'LLMeter',
     type: 'website',
@@ -20,8 +20,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'LLM Model Pricing Comparison 2026 — LLMeter',
-    description: 'Compare LLM API pricing across 128+ models. Updated 2026.',
+    title: 'LLM API Pricing 2026: Cost per 1M Tokens by Model | LLMeter',
+    description: 'Compare LLM API prices per 1M input and output tokens across OpenAI, Anthropic, Gemini, Mistral and DeepSeek.',
     images: ['/og-image.png'],
   },
   alternates: {
@@ -44,10 +44,10 @@ export default function ModelsPage() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: 'LLM Model Pricing Comparison 2026',
+    name: 'LLM API Pricing Comparison 2026',
     url: 'https://www.llmeter.org/models',
     description:
-      'Compare LLM API pricing across 128+ models from OpenAI, Anthropic, Google AI, Mistral, DeepSeek, and OpenRouter.',
+      'Compare LLM API prices per 1M input and output tokens across OpenAI, Anthropic, Gemini, Mistral and DeepSeek.',
     mainEntity: {
       '@type': 'ItemList',
       name: 'LLM Model Pricing Catalog',
