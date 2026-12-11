@@ -6,6 +6,9 @@ import { getPaddleInstance } from '@/lib/payments-client';
 import { createClient } from '@/lib/supabase/client';
 import { apiFetch } from '@/lib/api-client';
 
+const CHECKOUT_ERROR =
+  'Checkout could not be opened. Please try again or contact hello@llmeter.org.';
+
 interface PricingCheckoutProps {
   planId: string;
   cta: string;
@@ -15,9 +18,11 @@ interface PricingCheckoutProps {
 
 export function PricingCheckout({ planId, cta, ctaVariant, autoTrigger }: PricingCheckoutProps) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const openCheckout = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       // Unauthenticated users must sign in first so the Paddle subscription
       // carries their user_id in customData — the webhook uses this to apply
@@ -33,15 +38,29 @@ export function PricingCheckout({ planId, cta, ctaVariant, autoTrigger }: Pricin
         method: 'POST',
         body: JSON.stringify({ plan: planId }),
       });
+      if (res.status === 401) {
+        window.location.href = `/login?plan=${encodeURIComponent(planId)}`;
+        return;
+      }
       if (!res.ok) {
-        window.location.href = '/login';
+        setError(
+          res.status === 429
+            ? 'Too many attempts. Please wait a minute and try again.'
+            : CHECKOUT_ERROR,
+        );
         return;
       }
       const data = await res.json();
-      if (!data?.priceId) return;
+      if (!data?.priceId) {
+        setError(CHECKOUT_ERROR);
+        return;
+      }
 
       const paddle = await getPaddleInstance();
-      if (!paddle) return;
+      if (!paddle) {
+        setError(CHECKOUT_ERROR);
+        return;
+      }
       paddle.Checkout.open({
         items: [{ priceId: data.priceId, quantity: 1 }],
         ...(data.customerEmail ? { customer: { email: data.customerEmail } } : {}),
@@ -50,6 +69,9 @@ export function PricingCheckout({ planId, cta, ctaVariant, autoTrigger }: Pricin
           successUrl: `${window.location.origin}/dashboard?checkout=success`,
         },
       });
+    } catch (err) {
+      console.error('Checkout failed to open:', err);
+      setError(CHECKOUT_ERROR);
     } finally {
       setLoading(false);
     }
@@ -60,13 +82,20 @@ export function PricingCheckout({ planId, cta, ctaVariant, autoTrigger }: Pricin
   }, [autoTrigger, openCheckout]);
 
   return (
-    <Button
-      variant={ctaVariant}
-      className="w-full"
-      onClick={openCheckout}
-      disabled={loading}
-    >
-      {loading ? 'Loading...' : cta}
-    </Button>
+    <div className="w-full">
+      <Button
+        variant={ctaVariant}
+        className="w-full"
+        onClick={openCheckout}
+        disabled={loading}
+      >
+        {loading ? 'Loading...' : cta}
+      </Button>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
