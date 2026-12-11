@@ -106,12 +106,16 @@ describe('PricingCheckout', () => {
     }));
   });
 
-  it('redirects to /login when /api/checkout fails', async () => {
+  const authed = () =>
     mockGetSession.mockResolvedValue({
       data: { session: { user: { id: 'user_42', email: 'u@example.com' } } },
     });
+
+  it('redirects to /login?plan=<planId> when /api/checkout returns 401', async () => {
+    authed();
     mockFetch.mockResolvedValue({
       ok: false,
+      status: 401,
       json: async () => ({ error: 'Unauthorized' }),
     } as unknown as Response);
 
@@ -119,9 +123,66 @@ describe('PricingCheckout', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(window.location.href).toBe('/login');
+      expect(window.location.href).toBe('/login?plan=pro');
     });
     expect(mockPaddleOpen).not.toHaveBeenCalled();
+  });
+
+  it('shows an error (no silent /login redirect) when /api/checkout returns 400/500', async () => {
+    authed();
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'Invalid plan' }),
+    } as unknown as Response);
+
+    render(<PricingCheckout {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/Checkout could not be opened/);
+    expect(window.location.href).toBe('');
+    expect(mockPaddleOpen).not.toHaveBeenCalled();
+  });
+
+  it('shows a rate-limit message on 429', async () => {
+    authed();
+    mockFetch.mockResolvedValue({ ok: false, status: 429 } as unknown as Response);
+
+    render(<PricingCheckout {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/Too many attempts/);
+  });
+
+  it('shows an error when Paddle.js fails to initialize', async () => {
+    authed();
+    mockFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ priceId: 'pri_pro_123' }),
+    } as unknown as Response);
+    mockGetPaddleInstance.mockResolvedValue(null);
+
+    render(<PricingCheckout {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/Checkout could not be opened/);
+  });
+
+  it('shows an error when the request throws (network failure)', async () => {
+    authed();
+    mockFetch.mockRejectedValue(new Error('network down'));
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(<PricingCheckout {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/Checkout could not be opened/);
+    spy.mockRestore();
   });
 
   it('auto-triggers checkout when autoTrigger=true and user is authenticated', async () => {
