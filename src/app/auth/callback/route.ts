@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { safeRedirect } from '@/lib/security';
 import { sendWelcomeEmail } from '@/lib/email/send-billing';
 import { pulseTrack } from '@/lib/saas-pulse';
+import { applyFormConsent, MARKETING_CONSENT_COOKIE } from '@/lib/marketing-consent';
 import { cookies } from 'next/headers';
 
 function getRedirectBase(request: Request, origin: string): string {
@@ -59,6 +60,25 @@ async function maybeSendWelcomeEmail(supabase: Awaited<ReturnType<typeof createC
   }
 }
 
+/**
+ * Record the marketing opt-in made on the login / signup form: the cookie
+ * (box ticked on this device) or the new account's signup metadata.
+ * Best-effort, never blocks login.
+ */
+async function applyLoginFormConsent(supabase: Awaited<ReturnType<typeof createClient>>) {
+  try {
+    const cookieStore = await cookies();
+    const ticked = cookieStore.get(MARKETING_CONSENT_COOKIE)?.value === '1';
+    if (ticked) cookieStore.delete(MARKETING_CONSENT_COOKIE);
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await applyFormConsent(supabase, user, { tickedOnThisDevice: ticked });
+  } catch (err) {
+    console.error('[auth/callback] Failed to record marketing consent:', err);
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
@@ -82,6 +102,7 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       await maybeSendWelcomeEmail(supabase);
+      await applyLoginFormConsent(supabase);
       return NextResponse.redirect(`${base}${next}`, { status: 307 });
     }
     return NextResponse.redirect(
@@ -99,6 +120,7 @@ export async function GET(request: Request) {
     });
     if (!error) {
       await maybeSendWelcomeEmail(supabase);
+      await applyLoginFormConsent(supabase);
       return NextResponse.redirect(`${base}${next}`, { status: 307 });
     }
     return NextResponse.redirect(

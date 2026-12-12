@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { loginWithMagicLink, loginWithPassword, signUpWithPassword } from '@/features/auth/actions/login';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { MarketingConsentField } from '@/components/marketing-consent-field';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
@@ -87,6 +88,7 @@ export default async function LoginPage({
                     required
                   />
                 </div>
+                <MarketingConsentField id="magic-marketing-consent" />
                 <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white">
                   Send Magic Link
                 </Button>
@@ -120,6 +122,7 @@ export default async function LoginPage({
                     minLength={8}
                   />
                 </div>
+                <MarketingConsentField id="password-marketing-consent" />
                 <div className="flex gap-2">
                   <Button type="submit" className="flex-1 bg-primary hover:bg-primary/90 text-white">
                     Sign In

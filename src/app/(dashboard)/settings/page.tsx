@@ -4,6 +4,8 @@ import { SettingsClient } from './settings-client';
 import { BillingSection } from './billing-section';
 import { ApiKeysSection } from './api-keys-section';
 import { TeamSection } from './team-section';
+import { EmailPreferencesSection } from './email-preferences-section';
+import { getMarketingConsent } from '@/lib/marketing-consent';
 import { User, Calendar, Shield } from 'lucide-react';
 import { format } from 'date-fns';
 import type { Plan } from '@/types';
@@ -22,6 +24,9 @@ export default async function SettingsPage() {
     .select('plan, paddle_customer_id, paddle_subscription_id, current_period_end, trial_ends_at, payment_issue')
     .eq('id', user?.id ?? '')
     .single();
+
+  // undefined = consent table not readable yet: hide the section.
+  const marketingConsent = user ? await getMarketingConsent(supabase, user.id) : undefined;
 
   const userData = {
     name: user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User',
@@ -104,6 +109,14 @@ export default async function SettingsPage() {
         trialEndsAt={billingData.trialEndsAt}
         paymentIssue={billingData.paymentIssue}
       />
+
+      {/* Marketing email opt-in / withdrawal */}
+      {marketingConsent !== undefined && (
+        <EmailPreferencesSection
+          initialGranted={marketingConsent?.granted ?? false}
+          changedAt={marketingConsent?.changedAt ?? null}
+        />
+      )}
 
       {/* Client-side settings (theme, sign out) */}
       <SettingsClient />

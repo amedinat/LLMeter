@@ -8,6 +8,8 @@ import { SaasPulseFeedback } from '@/components/feedback-widget';
 import { PoweredByLLMeter } from '@/components/powered-by';
 import { NotificationBell } from '@/components/dashboard/notification-bell';
 import { ActivityTracker } from '@/components/activity-tracker';
+import { MarketingConsentPrompt } from '@/components/dashboard/marketing-consent-prompt';
+import { getMarketingConsent } from '@/lib/marketing-consent';
 
 export default async function DashboardLayout({
   children,
@@ -27,6 +29,11 @@ export default async function DashboardLayout({
     email: user.email,
     image: user.user_metadata?.avatar_url,
   };
+
+  // One-time marketing opt-in question for users never asked (null). If the
+  // consent table cannot be read (undefined), do not prompt.
+  const marketingConsent = await getMarketingConsent(supabase, user.id);
+  const showConsentPrompt = marketingConsent === null;
 
   return (
     <div className="flex min-h-screen bg-muted/40">
@@ -59,6 +66,7 @@ export default async function DashboardLayout({
           </div>
         </header>
         <main className="flex-1 overflow-x-hidden p-4 sm:px-6 sm:py-0 w-full min-w-0 mx-auto max-w-7xl">
+          {showConsentPrompt && <MarketingConsentPrompt />}
           {children}
           <PoweredByLLMeter />
         </main>
