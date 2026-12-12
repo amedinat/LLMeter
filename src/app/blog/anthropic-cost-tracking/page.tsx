@@ -10,9 +10,9 @@ const post = getPost(POST_SLUG)!;
 const url = `https://www.llmeter.org/blog/${POST_SLUG}`;
 
 export const metadata: Metadata = {
-  title: 'Track Anthropic Claude API Costs per Customer — LLMeter',
+  title: 'Anthropic API Billing & Usage: How to Track Claude Costs (2026)',
   description:
-    'Track Anthropic Claude API costs per customer and model — no proxy required. Covers Usage API, attribution, cache discounts, and spend alerts.',
+    'How Anthropic API billing works and how to track Claude usage and cost: the Claude Console, the Usage and Cost Admin API, per-customer attribution, cache discounts and spend alerts.',
   metadataBase: new URL('https://www.llmeter.org'),
   alternates: { canonical: url },
   openGraph: {
@@ -38,6 +38,10 @@ export const metadata: Metadata = {
     'how to track anthropic api costs',
     'claude api cost monitoring',
     'anthropic claude billing',
+    'anthropic api billing',
+    'anthropic billing api',
+    'anthropic console usage',
+    'anthropic usage and cost api',
     'track claude spend',
     'anthropic usage api',
     'anthropic usage api guide',
@@ -168,18 +172,18 @@ export default function PostPage() {
             </aside>
 
             <h2 className="mt-12 font-heading text-2xl font-bold tracking-tight md:text-3xl">
-              Why the Anthropic console is not enough
+              Claude Console billing and usage: why it is not enough
             </h2>
             <p>
-              Anthropic&rsquo;s console at{' '}
-              <code>console.anthropic.com</code> shows your current-month
-              spend and a per-day cost graph. It is enough to confirm a billing
+              The Claude Console shows your organization&rsquo;s token usage on its Usage page{' '}
+              (<code>platform.claude.com/spending/api-usage</code>) and what it costs on the Cost
+              page (<code>platform.claude.com/spending/cost</code>). It is enough to confirm a billing
               spike happened — but it does not answer the questions that
               engineering and product teams need:
             </p>
             <ul>
               <li>
-                Is <code>claude-3-5-sonnet</code> or <code>claude-3-haiku</code> driving the bill?
+                Which model (Opus, Sonnet or Haiku) is driving the bill?
               </li>
               <li>Which feature — summarization, chat, document analysis — is most expensive?</li>
               <li>Is one customer responsible for 40% of your Claude spend?</li>
@@ -187,8 +191,7 @@ export default function PostPage() {
             </ul>
             <p>
               Answering these requires going beyond the console. Anthropic
-              provides a Usage API and a token-based billing model; combining
-              both with per-call instrumentation gives you the full picture.
+              exposes the same billing data through its Usage and Cost API; combining that with per-call instrumentation gives you the full picture.
             </p>
 
             <h2 className="mt-12 font-heading text-2xl font-bold tracking-tight md:text-3xl">
@@ -237,6 +240,11 @@ export default function PostPage() {
                 </tbody>
               </table>
             </div>
+            <p className="text-sm text-muted-foreground">
+              Earlier Claude models, shown to illustrate the input/output split. For every current
+              Claude model and its per-token price, see our{' '}
+              <Link href="/models">LLM API pricing table</Link>, updated weekly.
+            </p>
             <p>
               The 5:1 output/input ratio is the first thing most teams miss.
               A chat feature with long responses can have an effective cost
@@ -246,59 +254,74 @@ export default function PostPage() {
             </p>
 
             <h2 className="mt-12 font-heading text-2xl font-bold tracking-tight md:text-3xl">
-              Approach 1: Anthropic Usage API (no code changes)
+              Approach 1: Anthropic Usage and Cost API (no code changes)
             </h2>
             <p>
-              Anthropic provides a Usage API at{' '}
-              <code>https://api.anthropic.com/v1/usage</code> that returns
-              aggregated token counts by model and date. It requires your
-              Anthropic API key with standard read scope.
+              Anthropic exposes billing data through the <strong>Usage and Cost API</strong>,
+              part of its Admin API. It has two endpoints:
+            </p>
+            <ul>
+              <li>
+                <code>GET /v1/organizations/usage_report/messages</code>: token counts in
+                1-minute, 1-hour or 1-day buckets, groupable by model, API key or workspace.
+              </li>
+              <li>
+                <code>GET /v1/organizations/cost_report</code>: cost in USD in daily buckets,
+                groupable by description or workspace.
+              </li>
+            </ul>
+            <p>
+              Both require an <strong>Admin API key</strong> (<code>sk-ant-admin01-…</code>),
+              which an organization admin creates in the Claude Console. A regular API key or a
+              workspace-scoped key will not work. For new integrations Anthropic recommends its
+              newer Usage and Cost Analytics API, and Claude Enterprise organizations use that one
+              instead.
             </p>
             <p>
-              A minimal polling script that pulls the last 7 days of spend:
+              A minimal script that pulls daily cost for a date range:
             </p>
             <pre className="overflow-x-auto rounded-lg bg-muted p-4 text-sm">
-              <code>{`const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY;
-const PRICING: Record<string, { input: number; output: number }> = {
-  'claude-opus-4-5':       { input: 15.00, output: 75.00 },
-  'claude-sonnet-4-6':     { input:  3.00, output: 15.00 },
-  'claude-3-5-sonnet-20241022': { input: 3.00, output: 15.00 },
-  'claude-3-5-haiku-20241022':  { input: 0.80, output:  4.00 },
-  'claude-3-haiku-20240307':    { input: 0.25, output:  1.25 },
-};
+              <code>{`const ADMIN_KEY = process.env.ANTHROPIC_ADMIN_KEY; // sk-ant-admin01-...
 
-async function getDailySpend(startDate: string, endDate: string) {
-  const res = await fetch(
-    \`https://api.anthropic.com/v1/usage?start_time=\${startDate}&end_time=\${endDate}\`,
-    { headers: { 'x-api-key': ANTHROPIC_KEY!, 'anthropic-version': '2023-06-01' } }
-  );
-  const data = await res.json();
+async function getDailyCost(startingAt: string, endingAt: string) {
+  const days: { day: string; usd: number }[] = [];
+  let page: string | null = null;
 
-  return data.data.map((bucket: {
-    model: string;
-    input_tokens: number;
-    output_tokens: number;
-    cache_read_input_tokens: number;
-  }) => {
-    const p = PRICING[bucket.model] ?? { input: 0, output: 0 };
-    const cost =
-      (bucket.input_tokens / 1_000_000) * p.input +
-      (bucket.output_tokens / 1_000_000) * p.output;
-    return { model: bucket.model, cost_usd: cost.toFixed(6) };
-  });
+  do {
+    const params = new URLSearchParams({ starting_at: startingAt, ending_at: endingAt });
+    if (page) params.set('page', page);
+
+    const res = await fetch(
+      \`https://api.anthropic.com/v1/organizations/cost_report?\${params}\`,
+      { headers: { 'x-api-key': ADMIN_KEY!, 'anthropic-version': '2026-10-21' } }
+    );
+    if (!res.ok) throw new Error(\`cost_report failed: \${res.status}\`);
+    const body = await res.json();
+
+    for (const bucket of body.data) {
+      // amount is a decimal string in cents (USD)
+      const cents = bucket.results.reduce(
+        (sum: number, r: { amount: string }) => sum + Number(r.amount),
+        0
+      );
+      days.push({ day: bucket.starting_at.slice(0, 10), usd: cents / 100 });
+    }
+    page = body.has_more ? body.next_page : null;
+  } while (page);
+
+  return days;
 }`}</code>
             </pre>
             <p>
-              Note the <code>cache_read_input_tokens</code> field — Anthropic
-              charges a discounted rate for prompt cache hits (currently 10% of
-              normal input price). A full cost calculation should account for
-              cache reads separately to avoid overestimating spend on
-              cache-heavy workloads.
+              The usage report splits input into <code>uncached_input_tokens</code>,{' '}
+              <code>cache_read_input_tokens</code> and <code>cache_creation</code> (5-minute and
+              1-hour cache writes). Anthropic charges a discounted rate for prompt cache hits
+              (currently 10% of the normal input price), so count cache reads separately to avoid
+              overestimating spend on cache-heavy workloads.
             </p>
             <p>
-              The limitation is the same as OpenAI&rsquo;s Usage API: data is
-              aggregated at the organization level. You cannot see which of
-              your services or customers generated a specific request.
+              The limitation: data is grouped by model, API key or workspace, not by your own
+              customers or features. You cannot see which customer generated a specific request.
             </p>
 
             <h2 className="mt-12 font-heading text-2xl font-bold tracking-tight md:text-3xl">
@@ -347,7 +370,7 @@ async function trackedMessage(
             </h2>
             <p>
               <Link href="/">LLMeter</Link> combines both approaches — it polls
-              the Anthropic Usage API automatically for authoritative billing
+              Anthropic&rsquo;s Usage and Cost API automatically (with your Admin API key) for authoritative billing
               data, and provides a zero-dependency SDK wrapper with a
               maintained pricing catalog:
             </p>

@@ -19,9 +19,9 @@ import { MobileNav } from '@/components/mobile-nav';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Portkey Alternative for LLM Cost Monitoring — LLMeter (No Gateway Required)',
+  title: 'Portkey Alternative for LLM Cost Tracking — No Gateway Required | LLMeter',
   description:
-    'Portkey is an AI gateway: every LLM call routes through their servers. LLMeter is the no-gateway alternative — read-only API keys, zero proxy, just cost tracking. Free for 1 provider.',
+    'Portkey is now part of Palo Alto Networks. If you only need LLM cost tracking, LLMeter is the no-gateway Portkey alternative: provider API keys, no proxy, open-source. Free for 1 provider.',
   metadataBase: new URL('https://www.llmeter.org'),
   openGraph: {
     title: 'Portkey alternative — LLMeter (no gateway, cost-only)',
@@ -44,13 +44,13 @@ export const metadata: Metadata = {
 const COMPARISON = [
   { feature: 'Architecture', portkey: 'AI gateway (proxy on every call)', llmeter: 'Read-only API key (no proxy)' },
   { feature: 'Setup method', portkey: 'SDK install + base URL swap', llmeter: 'Paste a read-only key' },
-  { feature: 'Time to first dashboard', portkey: '~10 min (SDK config + virtual keys)', llmeter: '30 seconds' },
   { feature: 'Code changes required', portkey: 'Yes (SDK + base URL)', llmeter: 'None' },
   { feature: 'Adds latency to LLM calls', portkey: 'Yes (one extra hop)', llmeter: 'No (out-of-band)' },
-  { feature: 'Sees prompts/completions', portkey: 'Yes (proxies all traffic)', llmeter: 'No (only billing data)' },
+  { feature: 'Sees prompts/completions', portkey: 'Traffic passes through the gateway', llmeter: 'No (only billing data)' },
   { feature: 'Routing / fallback / caching', portkey: 'Yes (primary feature)', llmeter: 'No (out of scope)' },
-  { feature: 'Open source', portkey: 'SDK yes, gateway hosted', llmeter: 'AGPL-3.0 (full stack)' },
-  { feature: 'Pricing entry', portkey: '$0 (limited) → $99/mo Pro', llmeter: 'Free for 1 provider → $19/mo Pro' },
+  { feature: 'Open source', portkey: 'Gateway yes (MIT, self-hostable); full platform via Portkey Cloud or enterprise deployment', llmeter: 'AGPL-3.0 (full stack)' },
+  { feature: 'Pricing entry', portkey: 'Sold by Palo Alto Networks; the pricing page now leads to a sales contact form', llmeter: 'Free for 1 provider → $19/mo Pro' },
+  { feature: 'Ownership', portkey: 'Part of Palo Alto Networks (acquisition closed May 2026)', llmeter: 'Independent' },
   { feature: 'Best fit', portkey: 'Teams that need routing + fallback', llmeter: 'Teams that only need cost visibility' },
 ];
 
@@ -82,6 +82,11 @@ const FAQ_ITEMS = [
       'If the main reason you adopted Portkey was the dashboard for cost and usage, and you do not actively rely on routing, fallback, retries, prompt caching, or guardrails — LLMeter does the cost half without the gateway. Teams that need multi-provider routing or fallback should keep Portkey: those features have no equivalent in LLMeter.',
   },
   {
+    question: 'Is Portkey still available after the Palo Alto Networks acquisition?',
+    answer:
+      'Palo Alto Networks completed its acquisition of Portkey in May 2026 and says it will keep supporting existing customers. Portkey\'s gateway is becoming the AI gateway of Palo Alto\'s Prisma AIRS security platform, and the open-source gateway is still on GitHub under the MIT license. If you only used Portkey to see what your LLM calls cost, LLMeter covers that without a gateway.',
+  },
+  {
     question: 'Does LLMeter sit in front of my LLM calls like Portkey does?',
     answer:
       'No. LLMeter never proxies traffic. It uses read-only API keys to pull usage data from the provider directly (OpenAI usage API, Anthropic billing endpoints, etc.) on a polling schedule. Your application talks to OpenAI / Anthropic / DeepSeek the same way it always did — no extra hop, no extra latency, no extra failure mode.',
@@ -94,7 +99,7 @@ const FAQ_ITEMS = [
   {
     question: 'How does the cost data compare to what Portkey shows?',
     answer:
-      'LLMeter pulls cost data straight from the provider, so it matches your invoice to the cent. Portkey computes cost from the request stream it proxies — the numbers usually match but can drift if the gateway misses requests during an incident. LLMeter\'s source of truth is the provider, not a proxy log.',
+      'LLMeter pulls provider-level cost straight from the provider\'s usage and billing APIs, so totals reconcile with your invoice. Portkey computes cost from the requests that pass through the gateway, so calls that bypass it are not counted. LLMeter\'s source of truth is the provider, not a proxy log.',
   },
   {
     question: 'I run on Portkey today. How risky is the switch?',
@@ -146,14 +151,14 @@ export default function MigratePortkey() {
               Portkey &rarr; LLMeter Migration Guide
             </Badge>
             <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
-              You don&apos;t need a{' '}
+              The Portkey alternative{' '}
               <span className="bg-gradient-to-r from-primary to-cyan-300 bg-clip-text text-transparent">
-                gateway
+                without a gateway
               </span>
-              {' '}to track LLM cost
+              {' '}for LLM cost tracking
             </h1>
             <p className="max-w-[42rem] leading-normal text-muted-foreground sm:text-xl sm:leading-8">
-              Portkey is an AI gateway — every LLM call routes through their servers so they can also handle routing, fallback, and caching.
+              Portkey, now part of Palo Alto Networks, is an AI gateway: every LLM call routes through it so it can also handle routing, fallback, and caching.
               If all you need is cost visibility, LLMeter pulls the same numbers from a read-only API key. No proxy. No SDK. No latency hop.
             </p>
             <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">

@@ -12,11 +12,11 @@ export type BlogPost = {
 export const POSTS: BlogPost[] = [
   {
     slug: 'anthropic-cost-tracking',
-    title: 'Track Anthropic Claude 4 API Costs Per Customer (2026)',
+    title: 'Anthropic API Billing & Usage: How to Track Claude Costs (2026)',
     description:
-      'Track Anthropic Claude 4 API costs per customer and model — no proxy required. Covers Usage API, per-call SDK attribution, cache read discounts, and spend alerts.',
+      'How Anthropic API billing works and how to track Claude usage and cost: the Claude Console, the Usage and Cost Admin API, per-customer attribution, cache discounts and spend alerts. No proxy required.',
     publishedAt: '2026-04-27',
-    updatedAt: '2026-07-04',
+    updatedAt: '2026-12-12',
     author: 'LLMeter Team',
     keyword: 'anthropic api cost tracking',
     readingMinutes: 8,

@@ -6,15 +6,15 @@ import { MobileNav } from '@/components/mobile-nav';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'LLM Cost Tracking Tools Compared (2026) | LLMeter',
+  title: 'CostGoat & AI Vyuh Alternatives: LLM Cost Tracking Tools Compared (2026)',
   description:
-    'Compare LLMeter with Helicone, Langfuse, LangSmith and Datadog. Open-source, no-proxy LLM cost monitoring with per-customer attribution. Live demo, no signup.',
+    'Compare LLMeter with CostGoat, AI Vyuh, Helicone, Langfuse, Portkey, LangSmith and Datadog. Open-source (AGPL-3.0), no-proxy LLM cost monitoring with per-customer attribution. Live demo, no signup.',
   metadataBase: new URL('https://www.llmeter.org'),
   alternates: { canonical: 'https://www.llmeter.org/compare' },
   openGraph: {
-    title: 'LLM Cost Tracking Tools Compared — LLMeter vs Alternatives',
+    title: 'LLM Cost Tracking Tools Compared — CostGoat, AI Vyuh & More Alternatives',
     description:
-      'How LLMeter compares to Helicone, Langfuse, LangSmith, Datadog and other LLM cost tracking tools. Open-source, no proxy, multi-provider.',
+      'How LLMeter compares to CostGoat, AI Vyuh, Helicone, Langfuse, Portkey, LangSmith, Datadog and other LLM cost tracking tools. Open-source, no proxy, multi-provider.',
     url: 'https://www.llmeter.org/compare',
     siteName: 'LLMeter',
     type: 'website',
@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'LLM Cost Tracking Tools Compared — LLMeter vs Alternatives',
+    title: 'LLM Cost Tracking Tools Compared — CostGoat, AI Vyuh & More Alternatives',
     description:
-      'How LLMeter compares to Helicone, Langfuse, LangSmith, Datadog and other LLM cost tracking tools.',
+      'How LLMeter compares to CostGoat, AI Vyuh, Helicone, Langfuse, Portkey and other LLM cost tracking tools.',
     images: ['/og-image.png'],
   },
 };
@@ -32,6 +32,11 @@ export const metadata: Metadata = {
 // Defensible, high-level positioning (architecture, not volatile pricing).
 // Each links to the detailed comparison page.
 const COMPETITORS = [
+  {
+    name: 'CostGoat',
+    line: 'A desktop menu-bar app that watches balances and spend across 100+ AI, cloud and SaaS services. LLMeter is a web dashboard built for per-customer LLM cost.',
+    href: '#costgoat',
+  },
   {
     name: 'Helicone',
     line: 'Proxy-based observability — acquired by Mintlify (March 2026), active development stopped.',
@@ -59,7 +64,7 @@ const COMPETITORS = [
   },
   {
     name: 'Portkey',
-    line: 'An AI gateway you route production traffic through to get observability.',
+    line: 'An AI gateway you route production traffic through to get observability — now part of Palo Alto Networks (acquisition closed May 2026).',
     href: '/migrate/portkey',
   },
   {
@@ -89,9 +94,21 @@ const COMPETITORS = [
   },
 ];
 
+// CostGoat facts as stated on costgoat.com, checked 2026-12-12. Keep claims to what their site says.
+const COSTGOAT_COMPARISON = [
+  { feature: 'What it is', costgoat: 'Desktop app in your menu bar (macOS, Windows, Linux)', llmeter: 'Web dashboard, hosted or self-hosted' },
+  { feature: 'What it tracks', costgoat: 'Balances, usage, quotas and renewals across 100+ AI, cloud, API and SaaS services', llmeter: 'LLM API spend: OpenAI, Anthropic, DeepSeek, OpenRouter, Mistral, Azure OpenAI' },
+  { feature: 'How it connects', costgoat: 'Your API keys or a provider login, stored in the OS keychain on your device', llmeter: 'Your provider API key, read from the provider usage and billing APIs; no proxy, no SDK required' },
+  { feature: 'Cost per end customer', costgoat: 'Not listed (profiles group your own services by client or project)', llmeter: 'Yes: tag calls with a customer_id to see cost and margin per customer' },
+  { feature: 'Alerts', costgoat: 'Thresholds on balances, budgets, quotas and renewals', llmeter: 'Budget alerts and anomaly detection (Pro)' },
+  { feature: 'Open source', costgoat: 'Not stated on its site', llmeter: 'Yes, AGPL-3.0' },
+  { feature: 'Pricing', costgoat: '7-day free trial; Solo $9/mo billed yearly or $199 lifetime; Team $79/mo billed yearly', llmeter: 'Free for 1 provider; Pro $19/mo; Team $49/mo' },
+  { feature: 'Best fit', costgoat: 'One person watching many tools and subscriptions from the desktop', llmeter: 'Teams shipping LLM features that need cost per customer' },
+];
+
 const WHY = [
   {
-    title: 'Open-source (MIT)',
+    title: 'Open-source (AGPL-3.0)',
     body: 'Read the code, self-host it, fork it. No black box, no vendor lock-in.',
   },
   {
@@ -203,6 +220,47 @@ export default function ComparePage() {
                 </Link>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* LLMeter vs CostGoat */}
+        <section id="costgoat" className="container py-12 md:py-20 border-t scroll-mt-20">
+          <div className="mx-auto max-w-[64rem]">
+            <h2 className="text-center text-3xl font-bold md:text-4xl mb-4">LLMeter vs CostGoat</h2>
+            <p className="text-center text-muted-foreground text-lg max-w-[42rem] mx-auto mb-12">
+              Looking for a CostGoat alternative? The two solve different problems. CostGoat is a
+              desktop app for keeping an eye on balances across many services; LLMeter is a web
+              dashboard for understanding LLM spend per customer. If you mainly want one place to
+              watch dozens of subscriptions, CostGoat covers more services than LLMeter does.
+            </p>
+            <div className="overflow-x-auto rounded-xl border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/30">
+                    <th className="px-4 py-3 text-left font-semibold">Feature</th>
+                    <th className="px-4 py-3 text-left font-semibold text-muted-foreground">CostGoat</th>
+                    <th className="px-4 py-3 text-left font-semibold text-primary">LLMeter</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COSTGOAT_COMPARISON.map((row) => (
+                    <tr key={row.feature} className="border-b last:border-0">
+                      <td className="px-4 py-3 font-medium">{row.feature}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{row.costgoat}</td>
+                      <td className="px-4 py-3">{row.llmeter}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-4 text-center text-xs text-muted-foreground">
+              CostGoat details come from costgoat.com and were checked in December 2026. Spotted
+              something out of date?{' '}
+              <Link href="https://github.com/amedinat/LLMeter/issues" target="_blank" className="underline underline-offset-2 hover:text-foreground">
+                Open an issue
+              </Link>{' '}
+              and we will fix it.
+            </p>
           </div>
         </section>
 
