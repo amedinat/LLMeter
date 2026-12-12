@@ -1,20 +1,10 @@
 import type { NextConfig } from "next";
+import { buildCsp } from "./src/lib/csp";
 
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
-    value: [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://cdn.paddle.com",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
-      "font-src 'self'",
-      "connect-src 'self' https://*.supabase.co https://*.vercel.app https://*.paddle.com",
-      "frame-src 'self' https://*.paddle.com",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-    ].join('; '),
+    value: buildCsp(),
   },
   {
     key: 'X-Frame-Options',
