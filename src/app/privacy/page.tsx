@@ -54,7 +54,7 @@ export default function PrivacyPage() {
       <main className="container flex-1 py-12">
         <article className="prose prose-neutral dark:prose-invert mx-auto max-w-[42rem]">
           <h1>Privacy Policy</h1>
-          <p className="text-muted-foreground"><em>Last updated: April 2026</em></p>
+          <p className="text-muted-foreground"><em>Last updated: December 2026</em></p>
 
           <h2>1. Who We Are</h2>
           <p>LLMeter (&quot;we&quot;, &quot;us&quot;) is operated by John Medina, sole proprietor based in Colombia. We are the data controller for personal information processed via llmeter.org. For privacy matters, contact <a href="mailto:hello@llmeter.org">hello@llmeter.org</a>.</p>
@@ -70,6 +70,7 @@ export default function PrivacyPage() {
             <li>Provide and operate the Service</li>
             <li>Process subscriptions and send transactional emails (receipts, password resets, alerts)</li>
             <li>Send budget and anomaly alerts you configure</li>
+            <li>Send product updates and occasional offers from LLMeter and other Simplifai tools, only if you opt in. You can withdraw at any time in Settings &rarr; Email preferences or with the unsubscribe link in each email</li>
             <li>Improve features, troubleshoot, and analyze usage patterns</li>
             <li>Prevent fraud, abuse, and enforce our <Link href="/terms">Terms</Link></li>
             <li>Comply with legal and tax obligations</li>
@@ -79,7 +80,7 @@ export default function PrivacyPage() {
           <ul>
             <li><strong>Contract</strong> — processing necessary to deliver the Service you subscribed to</li>
             <li><strong>Legitimate interests</strong> — service improvement, security, fraud prevention</li>
-            <li><strong>Consent</strong> — marketing communications and optional cookies (opt-in)</li>
+            <li><strong>Consent</strong> — marketing communications and optional cookies (opt-in). We ask with an unticked checkbox at signup or a one-time question in the app, and keep a dated record of each choice and each withdrawal</li>
             <li><strong>Legal obligation</strong> — tax records, responding to lawful requests</li>
           </ul>
 

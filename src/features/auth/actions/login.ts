@@ -2,7 +2,12 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit, MAGIC_LINK_LIMIT } from '@/lib/rate-limit';
-import { headers } from 'next/headers';
+import {
+  applyFormConsent,
+  MARKETING_CONSENT_COOKIE,
+  MARKETING_CONSENT_VERSION,
+} from '@/lib/marketing-consent';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 /**
@@ -39,9 +44,37 @@ function parsePlan(raw: FormDataEntryValue | null): ValidPlan | undefined {
   return undefined;
 }
 
+/** Optional marketing opt-in checkbox (unticked by default). */
+function parseMarketingConsent(formData: FormData): boolean {
+  return formData.get('marketing_consent') === 'yes';
+}
+
+/** Signup metadata: stored on the new account, read by /auth/callback. */
+function marketingSignupData(consent: boolean) {
+  return { marketing_consent: consent, marketing_consent_version: MARKETING_CONSENT_VERSION };
+}
+
+/**
+ * Remember a ticked box on this device until the magic link is opened, so
+ * existing accounts can opt in from the login form too (signup metadata only
+ * applies to new accounts).
+ */
+async function rememberTickedConsent(consent: boolean): Promise<void> {
+  if (!consent) return;
+  const cookieStore = await cookies();
+  cookieStore.set(MARKETING_CONSENT_COOKIE, '1', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 60 * 60,
+    path: '/',
+  });
+}
+
 export async function loginWithMagicLink(formData: FormData): Promise<void> {
   const email = (formData.get('email') as string)?.trim().toLowerCase();
   const plan = parsePlan(formData.get('plan'));
+  const marketingConsent = parseMarketingConsent(formData);
 
   if (!email) {
     redirect('/login?error=Email is required');
@@ -64,12 +97,15 @@ export async function loginWithMagicLink(formData: FormData): Promise<void> {
     email,
     options: {
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+      data: marketingSignupData(marketingConsent),
     },
   });
 
   if (error) {
     redirect(`/login?error=${encodeURIComponent(error.message)}`);
   }
+
+  await rememberTickedConsent(marketingConsent);
 
   const planParam = plan ? `&plan=${plan}` : '';
   redirect(`/login?message=Check your email for a magic link${planParam}`);
@@ -85,6 +121,7 @@ export async function loginWithPassword(formData: FormData): Promise<void> {
   const email = (formData.get('email') as string)?.trim().toLowerCase();
   const password = formData.get('password') as string;
   const plan = parsePlan(formData.get('plan'));
+  const marketingConsent = parseMarketingConsent(formData);
 
   if (!email || !password) {
     redirect('/login?error=Email and password are required&tab=password');
@@ -99,7 +136,7 @@ export async function loginWithPassword(formData: FormData): Promise<void> {
 
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: signInData, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
@@ -109,6 +146,15 @@ export async function loginWithPassword(formData: FormData): Promise<void> {
     redirect(`/login?error=${encodeURIComponent(error.message)}&tab=password${planParam}`);
   }
 
+  if (marketingConsent && signInData?.user) {
+    // Best-effort: never block sign-in on the consent write.
+    try {
+      await applyFormConsent(supabase, signInData.user, { tickedOnThisDevice: true });
+    } catch (err) {
+      console.error('[login] Failed to record marketing consent:', err);
+    }
+  }
+
   redirect(plan ? `/pricing?plan=${plan}` : '/dashboard');
 }
 
@@ -116,6 +162,7 @@ export async function signUpWithPassword(formData: FormData): Promise<void> {
   const email = (formData.get('email') as string)?.trim().toLowerCase();
   const password = formData.get('password') as string;
   const plan = parsePlan(formData.get('plan'));
+  const marketingConsent = parseMarketingConsent(formData);
 
   if (!email || !password) {
     redirect('/login?error=Email and password are required&tab=password');
@@ -141,6 +188,7 @@ export async function signUpWithPassword(formData: FormData): Promise<void> {
     password,
     options: {
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+      data: marketingSignupData(marketingConsent),
     },
   });
 
@@ -148,6 +196,8 @@ export async function signUpWithPassword(formData: FormData): Promise<void> {
     const planParam = plan ? `&plan=${plan}` : '';
     redirect(`/login?error=${encodeURIComponent(error.message)}&tab=password${planParam}`);
   }
+
+  await rememberTickedConsent(marketingConsent);
 
   const planParam = plan ? `&plan=${plan}` : '';
   redirect(`/login?message=Check your email to confirm your account&tab=password${planParam}`);
