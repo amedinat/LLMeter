@@ -26,9 +26,23 @@
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS profiles_own_data ON public.profiles;
-DROP POLICY IF EXISTS profiles_select_own ON public.profiles;
-DROP POLICY IF EXISTS profiles_update_own_last_seen ON public.profiles;
+-- Drop EVERY policy on the table, not only profiles_own_data. The table was
+-- created in Studio, so it may carry policies that are not in these
+-- migrations, and permissive policies combine with OR: a leftover one such as
+-- the Supabase template's "Public profiles are viewable by everyone" would
+-- widen access again. The app never reads another user's profile (no
+-- embedded profiles selects), and the service role bypasses RLS.
+DO $$
+DECLARE
+  p record;
+BEGIN
+  FOR p IN
+    SELECT policyname FROM pg_policies
+     WHERE schemaname = 'public' AND tablename = 'profiles'
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.profiles', p.policyname);
+  END LOOP;
+END $$;
 
 CREATE POLICY profiles_select_own ON public.profiles
   FOR SELECT TO authenticated
