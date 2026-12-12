@@ -13,6 +13,11 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
+const mockAdminFrom = vi.fn();
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ from: mockAdminFrom }),
+}));
+
 const mockChangePlan = vi.fn();
 vi.mock('@/lib/payments', () => ({
   getPaymentProvider: () => ({ changePlan: mockChangePlan }),
@@ -150,12 +155,8 @@ describe('POST /api/billing/change-plan', () => {
   it('sets plan_status to active (not the plan name) on success', async () => {
     const profileChain = mockProfile();
     const updateChain = mockUpdate();
-    let callCount = 0;
-    mockFrom.mockImplementation(() => {
-      callCount++;
-      // First call: select profile, second call: update
-      return callCount === 1 ? profileChain : updateChain;
-    });
+    mockFrom.mockReturnValue(profileChain);
+    mockAdminFrom.mockReturnValue(updateChain);
 
     mockChangePlan.mockResolvedValue({ success: true, plan: 'pro', status: 'active' });
 
@@ -172,11 +173,8 @@ describe('POST /api/billing/change-plan', () => {
   it('returns success response from payment provider', async () => {
     const profileChain = mockProfile();
     const updateChain = mockUpdate();
-    let callCount = 0;
-    mockFrom.mockImplementation(() => {
-      callCount++;
-      return callCount === 1 ? profileChain : updateChain;
-    });
+    mockFrom.mockReturnValue(profileChain);
+    mockAdminFrom.mockReturnValue(updateChain);
 
     mockChangePlan.mockResolvedValue({ success: true, plan: 'pro', status: 'active' });
 
@@ -185,6 +183,43 @@ describe('POST /api/billing/change-plan', () => {
     expect(data.success).toBe(true);
     expect(data.plan).toBe('pro');
     expect(data.status).toBe('active');
+  });
+
+  it('writes the new plan with the admin client, never with the user session', async () => {
+    const profileChain = mockProfile();
+    const updateChain = mockUpdate();
+    mockFrom.mockReturnValue(profileChain);
+    mockAdminFrom.mockReturnValue(updateChain);
+    mockChangePlan.mockResolvedValue({ success: true, plan: 'team', status: 'active' });
+
+    const res = await POST(makeRequest({ plan: 'team' }));
+    expect(res.status).toBe(200);
+    // The user-session client is only used to read the profile.
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+    expect(profileChain.select).toHaveBeenCalled();
+    expect(mockAdminFrom).toHaveBeenCalledWith('profiles');
+    expect(updateChain.eq).toHaveBeenCalledWith('id', 'user-1');
+  });
+
+  it('still returns 200 if the immediate profile update fails (webhook syncs later)', async () => {
+    const profileChain = mockProfile();
+    mockFrom.mockReturnValue(profileChain);
+    mockAdminFrom.mockImplementation(() => {
+      throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY');
+    });
+    mockChangePlan.mockResolvedValue({ success: true, plan: 'pro', status: 'active' });
+
+    const res = await POST(makeRequest({ plan: 'pro' }));
+    expect(res.status).toBe(200);
+  });
+
+  it('does not write the plan when the provider throws', async () => {
+    mockFrom.mockReturnValue(mockProfile());
+    mockChangePlan.mockRejectedValue(new Error('Provider error'));
+
+    const res = await POST(makeRequest({ plan: 'pro' }));
+    expect(res.status).toBe(500);
+    expect(mockAdminFrom).not.toHaveBeenCalled();
   });
 
   it('returns 500 when provider throws', async () => {

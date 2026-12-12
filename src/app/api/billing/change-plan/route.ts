@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getPaymentProvider } from '@/lib/payments';
 import { verifyCsrfHeader, csrfForbiddenResponse } from '@/lib/security';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -69,13 +70,24 @@ export async function POST(req: NextRequest) {
 
     // The webhook (subscription.updated) will update the profile,
     // but we also update immediately for responsiveness.
-    await supabase
-      .from('profiles')
-      .update({
-        plan: targetPlan,
-        plan_status: 'active',
-      })
-      .eq('id', user.id);
+    // Billing columns are not writable by the user's own session (RLS +
+    // column grants, migration 20261212_profiles_lock_billing_columns), so this
+    // write runs server-side with the service role, after Paddle confirmed it.
+    try {
+      const { error: updateError } = await createAdminClient()
+        .from('profiles')
+        .update({
+          plan: targetPlan,
+          plan_status: 'active',
+        })
+        .eq('id', user.id);
+      if (updateError) {
+        console.error('Plan change: immediate profile update failed:', updateError.message);
+      }
+    } catch (updateErr) {
+      // Non-fatal: the subscription.updated webhook will sync the profile.
+      console.error('Plan change: immediate profile update failed:', updateErr);
+    }
 
     return NextResponse.json({
       success: result.success,
