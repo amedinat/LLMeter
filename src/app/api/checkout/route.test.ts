@@ -145,6 +145,27 @@ describe('POST /api/checkout', () => {
     );
   });
 
+  it.each([
+    ['a product ID', 'pro_01kn5f14w0y0xf99h3dyngxjwv'],
+    ['an empty value', ''],
+    ['undefined', undefined],
+  ])('returns 503 when the plan resolves to %s instead of a pri_ price ID', async (_label, priceId) => {
+    mockCreateCheckoutSession.mockResolvedValue({
+      priceId,
+      customerEmail: 'test@test.com',
+      customData: { userId: 'user-1' },
+    });
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await POST(makeRequest({ plan: 'pro' }));
+    expect(res.status).toBe(503);
+    const data = await res.json();
+    expect(data.error).toBe('Checkout unavailable');
+    expect(data.priceId).toBeUndefined();
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining('Checkout misconfigured'));
+    spy.mockRestore();
+  });
+
   it('returns 400 when provider throws (invalid plan)', async () => {
     mockCreateCheckoutSession.mockRejectedValue(new Error('Unknown plan'));
     const res = await POST(makeRequest({ plan: 'invalid-plan' }));

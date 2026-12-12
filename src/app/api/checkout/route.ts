@@ -12,6 +12,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
  * (price ID, customer email, custom data for webhook correlation).
  */
 const CHECKOUT_LIMIT = { limit: 5, windowMs: 60_000 };
+const PADDLE_PRICE_ID = /^pri_[a-z0-9]+$/;
 
 export async function POST(req: NextRequest) {
   if (!verifyCsrfHeader(req)) {
@@ -57,6 +58,18 @@ export async function POST(req: NextRequest) {
       existingCustomerId: profile?.paddle_customer_id ?? null,
       returnUrl: '',
     });
+
+    // Paddle Billing price IDs always start with `pri_`. A product ID
+    // (`pro_...`) or an empty env var makes Paddle.js fail with
+    // "price_ids could not be found" inside the overlay — surface it here
+    // as a server misconfiguration instead.
+    if (!checkout.priceId || !PADDLE_PRICE_ID.test(checkout.priceId)) {
+      console.error(
+        `Checkout misconfigured: plan "${plan}" resolved to an invalid Paddle price ID. ` +
+          'Set NEXT_PUBLIC_PADDLE_PRO_PRICE_ID / NEXT_PUBLIC_PADDLE_TEAM_PRICE_ID to pri_... values.',
+      );
+      return NextResponse.json({ error: 'Checkout unavailable' }, { status: 503 });
+    }
 
     return NextResponse.json({
       priceId: checkout.priceId,
