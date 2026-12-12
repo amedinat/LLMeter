@@ -52,7 +52,8 @@ jobs:
         uses: peter-evans/create-pull-request@v6
         with:
           base: main
-          branch: chore/refresh-pricing-${{ github.run_id }}
+          # Fixed branch: each weekly run updates the same open PR instead of opening a new one.
+          branch: chore/refresh-pricing
           commit-message: "chore(pricing): refresh model catalog from OpenRouter"
           title: "chore(pricing): refresh model catalog from OpenRouter"
           body: |
