@@ -40,6 +40,16 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/usage/export/pdf': ['./node_modules/pdfkit/js/data/**/*'],
   },
+  async redirects() {
+    return [
+      {
+        // Live Cost extension was retired before release; the page sold a license for it.
+        source: '/extension',
+        destination: '/',
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {
